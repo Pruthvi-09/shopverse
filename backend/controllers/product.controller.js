@@ -5,8 +5,7 @@ const Reviews = db.reviews
 const User = db.user
 const { Op, where } = require('sequelize')
 const { validationResult } = require('express-validator')
-const openRouterService = require('../util/gemini.service')
-// const geminiService = require('../util/gemini.service')
+const aiSearchService = require('../util/gemini.service')
 
 module.exports = {
 
@@ -527,26 +526,34 @@ module.exports = {
         })
       }
 
-      //get All products
+      // Get the FULL catalog — the AI search must look through every product,
+      // never a pre-truncated slice (the old 100-row cap silently hid matching
+      // products from larger catalogs). The engine scores in memory, so no cap
+      // is needed.
       const products = await Product.findAll({
         include: [{
           model: Category,
           as: 'Category',
           attributes: ['id', 'name']
-        }],
-        limit: 100
+        }]
       })
 
       if (products.length === 0) {
         return res.status(200).json({
           error: false,
           message: 'No products available',
-          data: []
+          data: {
+            query,
+            response: '😕 Our catalog is empty right now. Please check back soon! 🛍️',
+            results: [],
+            count: 0
+          }
         });
       }
 
-      // use gemini to find relevent product
-      const releventProductId = await openRouterService.intelligentSearch(
+      // Pipeline: AI forms the search query → deterministic engine searches
+      // the full catalog → AI writes a natural-language best response.
+      const result = await aiSearchService.intelligentSearch(
         query,
         products.map((p) => ({
           id: p.id,
@@ -556,14 +563,16 @@ module.exports = {
           brand: p.brand,
           category: p.Category?.name || '',
           rating: parseFloat(p.rating) || 0,
-          stock: parseInt(p.stock) || 0
+          stock: parseInt(p.stock) || 0,
+          createdAt: p.createdAt
         }))
       )
 
-      // filter and find products based on ai response
-
-      const finalProducts = releventProductId
-        .map((id) => products.find(p => p.id === id))
+      // Filter and find products based on the matched ids.
+      // Compare as strings so numeric IDs from the DB always match
+      // whatever type the engine produced.
+      const finalProducts = result.ids
+        .map((id) => products.find(p => String(p.id) === String(id)))
         .filter(p => p !== undefined)
 
       return res.status(200).json({
@@ -571,6 +580,7 @@ module.exports = {
         message: 'Intelligent search completed',
         data: {
           query,
+          response: result.response,
           results: finalProducts,
           count: finalProducts.length
         }

@@ -44,7 +44,10 @@ export const AuthProvider = ({ children }) => {
       }
       return { success: false, message: response.data.message };
     } catch (error) {
-      const msg = error.response?.data?.message || 'Invalid credentials';
+      let msg = error.response?.data?.message || 'Invalid credentials';
+      if (error.response?.data?.errors?.length > 0) {
+        msg = error.response.data.errors[0].msg;
+      }
       showToast(msg, 'danger');
       return { success: false, message: msg };
     }
@@ -64,7 +67,10 @@ export const AuthProvider = ({ children }) => {
       }
       return { success: false, message: response.data.message };
     } catch (error) {
-      const msg = error.response?.data?.message || 'Registration failed';
+      let msg = error.response?.data?.message || 'Registration failed';
+      if (error.response?.data?.errors?.length > 0) {
+        msg = error.response.data.errors[0].msg;
+      }
       showToast(msg, 'danger');
       return { success: false, message: msg };
     }
@@ -90,14 +96,33 @@ export const AuthProvider = ({ children }) => {
       }
       return { success: false, message: response.data.message };
     } catch (error) {
-      const msg = error.response?.data?.message || 'Error adding address';
+      let msg = error.response?.data?.message || 'Error adding address';
+      if (error.response?.data?.errors?.length > 0) {
+        msg = error.response.data.errors[0].msg;
+      }
+      showToast(msg, 'danger');
+      return { success: false, message: msg };
+    }
+  };
+
+  const removeAddress = async (addressId) => {
+    try {
+      const response = await api.delete(`/user/delete-address/${addressId}`);
+      if (!response.data.error) {
+        showToast('Address removed successfully!', 'success');
+        await fetchCurrentUser(); // Refresh addresses
+        return { success: true };
+      }
+      return { success: false, message: response.data.message };
+    } catch (error) {
+      const msg = error.response?.data?.message || 'Error removing address';
       showToast(msg, 'danger');
       return { success: false, message: msg };
     }
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, signin, signup, signout, addAddress, fetchCurrentUser, toast, showToast }}>
+    <AuthContext.Provider value={{ user, loading, signin, signup, signout, addAddress, removeAddress, fetchCurrentUser, toast, showToast }}>
       {children}
       {toast && (
         <div className="toast-container">

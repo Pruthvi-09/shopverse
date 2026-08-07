@@ -16,7 +16,7 @@ const Wishlist = () => {
 
   return (
     <div className="container">
-      <div style={{ display: 'flex', justifyContent: 'between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
         <div>
           <button className="btn btn-secondary btn-sm" onClick={() => navigate('/')} style={{ marginBottom: '12px' }}>
             <ArrowLeft size={14} /> Back to Catalog

@@ -27,21 +27,20 @@ module.exports = {
             const userId = req.user.id
             const { productId, quantity } = req.body
 
-            console.log('🔍 Looking for product:', productId);
-            console.log('🔍 Looking for product:', productId);
+            
             const product = await Product.findByPk(productId)
             if (!product) {
-                console.log('❌ Product not found');
+              
                 return res.status(404).json({
                     error: true,
                     message: 'Product not found',
                 });
             }
 
-            console.log('✅ Product found:', product.name);
+            console.log(' Product found:', product.name);
 
             if (product.stock < quantity) {
-                console.log('❌ Insufficient stock');
+                console.log(' Insufficient stock');
                 return res.status(400).json({
                     error: true,
                     message: `Only ${product.stock} items available in stock`

@@ -1,13 +1,18 @@
 import React from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { Home, Heart, ShoppingCart, User, LogOut, LayoutDashboard, Briefcase } from 'lucide-react';
+import { Home, Heart, ShoppingCart, User, LogOut, LayoutDashboard, Briefcase, Sparkles, Menu, X } from 'lucide-react';
 
 const Navbar = () => {
   const { user, signout } = useAuth();
   const { cartCount, wishlist } = useCart();
   const navigate = useNavigate();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
+  const closeMenu = () => setIsMenuOpen(false);
 
   const handleLogout = async () => {
     await signout();
@@ -18,72 +23,75 @@ const Navbar = () => {
     <nav className="navbar">
       <div className="container navbar-container">
         <Link to="/" className="brand-logo">
+          <Sparkles size={24} className="brand-icon" />
           <span>Shop</span>Verse
         </Link>
 
-        <ul className="nav-menu">
-          <li>
-            <NavLink to="/" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-              <Home size={18} />
-              Home
-            </NavLink>
-          </li>
-
-          {user && user.role !== 'admin' && (
-            <>
-              <li>
-                <NavLink to="/wishlist" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-                  <Heart size={18} className={wishlist.length > 0 ? 'fill-current text-danger' : ''} />
-                  Wishlist
-                  {wishlist.length > 0 && <span style={{ fontSize: '0.8rem', background: 'var(--danger)', color: 'white', borderRadius: '50%', padding: '2px 6px', marginLeft: '4px' }}>{wishlist.length}</span>}
-                </NavLink>
-              </li>
-              <li>
-                <NavLink to="/cart" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-                  <ShoppingCart size={18} />
-                  Cart
-                  {cartCount > 0 && <span style={{ fontSize: '0.8rem', background: 'var(--primary)', color: 'white', borderRadius: '50%', padding: '2px 6px', marginLeft: '4px' }}>{cartCount}</span>}
-                </NavLink>
-              </li>
-              <li>
-                <NavLink to="/orders" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-                  <Briefcase size={18} />
-                  Orders
-                </NavLink>
-              </li>
-            </>
-          )}
-
-          {user && (
-            <>
-              <li>
-                <NavLink to="/profile" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-                  <User size={18} />
-                  Profile
-                </NavLink>
-              </li>
-            </>
-          )}
-
-          {user && user.role === 'admin' && (
+        <div className={`nav-menu-wrapper ${isMenuOpen ? 'open' : ''}`}>
+          <ul className="nav-menu">
             <li>
-              <NavLink to="/admin" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-                <LayoutDashboard size={18} />
-                Admin Panel
+              <NavLink to="/" onClick={closeMenu} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                <Home size={19} />
+                <span>Home</span>
               </NavLink>
             </li>
-          )}
-        </ul>
+
+            {user && user.role !== 'admin' && (
+              <>
+                <li>
+                  <NavLink to="/wishlist" onClick={closeMenu} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                    <Heart size={19} className={wishlist.length > 0 ? 'fill-current text-danger' : ''} />
+                    <span>Wishlist</span>
+                    {wishlist.length > 0 && <span className="nav-badge badge-danger">{wishlist.length}</span>}
+                  </NavLink>
+                </li>
+                <li>
+                  <NavLink to="/cart" onClick={closeMenu} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                    <ShoppingCart size={19} />
+                    <span>Cart</span>
+                    {cartCount > 0 && <span className="nav-badge badge-primary">{cartCount}</span>}
+                  </NavLink>
+                </li>
+                <li>
+                  <NavLink to="/orders" onClick={closeMenu} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                    <Briefcase size={19} />
+                    <span>Orders</span>
+                  </NavLink>
+                </li>
+              </>
+            )}
+
+            {user && (
+              <>
+                <li>
+                  <NavLink to="/profile" onClick={closeMenu} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                    <User size={19} />
+                    <span>Profile</span>
+                  </NavLink>
+                </li>
+              </>
+            )}
+
+            {user && user.role === 'admin' && (
+              <li>
+                <NavLink to="/admin" onClick={closeMenu} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                  <LayoutDashboard size={19} />
+                  <span>Admin Panel</span>
+                </NavLink>
+              </li>
+            )}
+          </ul>
+        </div>
 
         <div className="nav-actions">
           {user ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div className="user-profile-pill">
+              <div className="user-avatar-wrap">
                 {user.profile ? (
                   <img
                     src={`http://localhost:3000/uploads/${user.profile}`}
                     alt={user.name}
-                    style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--primary)' }}
+                    className="user-avatar"
                     onError={(e) => {
                       e.target.onerror = null;
                       e.target.src = 'https://api.dicebear.com/7.x/adventurer/svg?seed=' + user.name;
@@ -93,12 +101,13 @@ const Navbar = () => {
                   <img
                     src={'https://api.dicebear.com/7.x/adventurer/svg?seed=' + user.name}
                     alt={user.name}
-                    style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover' }}
+                    className="user-avatar"
                   />
                 )}
-                <span style={{ fontSize: '0.9rem', fontWeight: 600 }}>{user.name}</span>
+                <span className="user-name">{user.name}</span>
+                {user.role === 'admin' && <span className="admin-pill-tag">admin</span>}
               </div>
-              <button className="btn btn-secondary btn-sm" onClick={handleLogout} title="Log Out">
+              <button className="btn-logout" onClick={handleLogout} title="Log Out">
                 <LogOut size={16} />
               </button>
             </div>
@@ -107,6 +116,10 @@ const Navbar = () => {
               Sign In
             </Link>
           )}
+          
+          <button className="mobile-menu-btn" onClick={toggleMenu} aria-label="Toggle Menu">
+            {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
+          </button>
         </div>
       </div>
     </nav>

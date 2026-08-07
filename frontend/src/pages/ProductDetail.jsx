@@ -5,6 +5,51 @@ import { useAuth } from '../context/AuthContext';
 import api from '../utils/api';
 import { Star, Heart, ShoppingCart, Trash2, Edit2, Plus, Minus, Image as ImageIcon } from 'lucide-react';
 
+const FormattedDescription = ({ description }) => {
+  if (!description || typeof description !== 'string') return null;
+
+  try {
+    let cleanedText = description
+      .replace(/^([A-Za-z0-9\s]+)–?\s*Product Description\s*/i, '')
+      .replace(/Key Features:?/i, '')
+      .trim();
+
+    let bulletItems = [];
+
+    // Split by newlines first, then by full stops (.)
+    const lines = cleanedText.split('\n');
+    lines.forEach(line => {
+      // Split on full stop (.) or period
+      const sentences = line.split('.').map(s => s.trim()).filter(Boolean);
+      sentences.forEach(sentence => {
+        let cleanSentence = sentence.replace(/^[-•*]\s*/, '').trim();
+        if (cleanSentence.length > 0) {
+          bulletItems.push(cleanSentence);
+        }
+      });
+    });
+
+    if (bulletItems.length === 0) {
+      bulletItems = [description];
+    }
+
+    return (
+      <div className="formatted-description" style={{ margin: '16px 0 24px 0' }}>
+        <ul className="detail-features-list">
+          {bulletItems.map((item, idx) => (
+            <li key={idx} style={{ color: 'var(--text-secondary)', fontSize: '0.98rem', lineHeight: '1.65', marginBottom: '10px' }}>
+              {item}
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  } catch (err) {
+    console.error('Error formatting description', err);
+    return <p className="detail-description">{description}</p>;
+  }
+};
+
 const ProductDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -215,7 +260,7 @@ const ProductDetail = () => {
             ₹{Number(product.price).toFixed(2)}
           </div>
 
-          <p className="detail-description">{product.description}</p>
+          <FormattedDescription description={product.description} />
 
           <div className="detail-meta-grid">
             <div className="detail-meta-item">

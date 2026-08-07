@@ -3,6 +3,8 @@ const { body, param } = require('express-validator')
 const { addReview, getProductReviews, getUserReviews, getReviewById, updateReview, deleteReview } = require('../controllers/reviews.controllers')
 const { isAuth } = require('../middleware/isAuth.middleware')
 const upload = require('../middleware/multer.middleware')
+const { completeSanitize } = require('../middleware/validatorSanitizers')
+const { isAdmin } = require('../middleware/isAdmin.middleware')
 
 
 
@@ -12,7 +14,10 @@ reviewRoute.post(
     [
     body('productId').isInt().withMessage('Valid product ID is required'),
     body('rating').isInt({ min: 1, max: 5 }).withMessage('Rating must be between 1 and 5'),
-    body('comment').notEmpty().withMessage('Comment is required').trim()
+    body('comment')
+        .notEmpty().withMessage('Comment is required')
+        .trim()
+        .customSanitizer(completeSanitize)
 ],
     addReview)
 
@@ -31,7 +36,11 @@ reviewRoute.patch(
     [
     param('reviewId').isInt().withMessage('Valid review ID is required'),
     body('rating').optional().isInt({ min: 1, max: 5 }).withMessage('Rating must be between 1 and 5'),
-    body('comment').optional().notEmpty().withMessage('Comment cannot be empty').trim()
+    body('comment')
+        .optional()
+        .notEmpty().withMessage('Comment cannot be empty')
+        .trim()
+        .customSanitizer(completeSanitize)
 ],
     updateReview)
 

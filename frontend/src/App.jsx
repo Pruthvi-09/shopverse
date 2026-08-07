@@ -3,6 +3,8 @@ import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import Navbar from './components/Navbar';
+import Footer from './components/Footer';
+import ChatBot from './components/ChatBot';
 
 // Storefront Pages
 import Home from './pages/Home';
@@ -46,6 +48,7 @@ const StorefrontLayout = () => {
       <div className="main-content">
         <Outlet />
       </div>
+      <Footer />
     </>
   );
 };
@@ -137,6 +140,8 @@ function App() {
             {/* Redirect all other paths to Home */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          {/* Global AI Chatbot */}
+          <ChatBot />
         </CartProvider>
       </AuthProvider>
     </Router>

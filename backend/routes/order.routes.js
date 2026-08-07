@@ -17,7 +17,7 @@ orderRouter.get("/my-orders", isAuth, isCustomer, getUserOrders);
 orderRouter.get("getorders/:orderId", isAuth, isCustomer,[
     param('orderId').isInt().withMessage('Valid order ID is required')
 ], getOrderById);
-orderRouter.patch("cancelorder/:orderId", isAuth, isCustomer,[
+orderRouter.patch("/cancelorder/:orderId", isAuth, isCustomer,[
     param('orderId').isInt().withMessage('Valid order ID is required')
 ], cancelOrder);
 

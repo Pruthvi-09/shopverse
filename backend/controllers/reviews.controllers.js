@@ -297,7 +297,7 @@ module.exports = {
         message: "Review not found or you don't have permission",
       });
     }
-
+    console.log(review)
     await review.destroy();
 
     res.status(200).json({

@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
-import { Users, Award, ShieldAlert, Award as AwardIcon, X } from 'lucide-react';
+import { Users, Award, ShieldAlert, Award as AwardIcon, X, Trash2 } from 'lucide-react';
 
 const AdminUsers = () => {
-  const { showToast } = useAuth();
+  const { user: currentUser, showToast } = useAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -76,6 +76,21 @@ const AdminUsers = () => {
     }
   };
 
+  const handleDeleteUser = async (userId) => {
+    if (!window.confirm('Are you sure you want to remove this user? This action cannot be undone.')) return;
+    try {
+      const response = await api.delete(`/admin-user/delete/${userId}`);
+      if (response.data && !response.data.error) {
+        showToast('User removed successfully!', 'success');
+        await fetchUsers();
+      } else {
+        showToast(response.data?.message || 'Failed to remove user.', 'danger');
+      }
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Failed to remove user.', 'danger');
+    }
+  };
+
   return (
     <div>
       <h1 style={{ WebkitTextFillColor: 'initial', background: 'none', color: 'white', fontSize: '2rem', marginBottom: '8px' }}>
@@ -133,13 +148,24 @@ const AdminUsers = () => {
                   </td>
                   <td style={{ fontWeight: 'bold', color: 'white' }}>{usr.loyaltyPoints} pts</td>
                   <td>
-                    <button
-                      className="btn btn-secondary btn-sm"
-                      style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
-                      onClick={() => handlePointsClick(usr)}
-                    >
-                      <Award size={14} /> Adjust Points
-                    </button>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button
+                        className="btn btn-secondary btn-sm"
+                        style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
+                        onClick={() => handlePointsClick(usr)}
+                      >
+                        <Award size={14} /> Adjust Points
+                      </button>
+                      {currentUser && usr.id !== currentUser.id && (
+                        <button
+                          className="btn btn-danger btn-sm"
+                          style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
+                          onClick={() => handleDeleteUser(usr.id)}
+                        >
+                          <Trash2 size={14} /> Remove User
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

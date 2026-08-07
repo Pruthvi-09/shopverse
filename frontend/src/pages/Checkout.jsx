@@ -3,10 +3,10 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import api from '../utils/api';
-import { MapPin, Phone, Home, CreditCard, ShieldCheck, Check, Plus, AlertCircle, Sparkles } from 'lucide-react';
+import { MapPin, Phone, Home, CreditCard, ShieldCheck, Check, Plus, AlertCircle, Sparkles, Trash2 } from 'lucide-react';
 
 const Checkout = () => {
-  const { user, addAddress, fetchCurrentUser } = useAuth();
+  const { user, addAddress, removeAddress, fetchCurrentUser } = useAuth();
   const { cart, clearCart } = useCart();
   const location = useLocation();
   const navigate = useNavigate();
@@ -99,6 +99,16 @@ const Checkout = () => {
       setPincode('');
       // Reload user details for addresses
       await fetchCurrentUser();
+    }
+  };
+
+  const handleRemoveAddress = async (e, addressId) => {
+    e.stopPropagation();
+    if (window.confirm('Are you sure you want to delete this address?')) {
+      await removeAddress(addressId);
+      if (selectedAddressId === addressId) {
+        setSelectedAddressId(null);
+      }
     }
   };
 
@@ -218,9 +228,19 @@ const Checkout = () => {
                     <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
                       {addr.city}, {addr.state} - {addr.pincode}
                     </p>
-                    <p style={{ fontSize: '0.85rem', color: 'var(--primary)', marginTop: '8px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <Phone size={12} /> {addr.phone}
-                    </p>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <p style={{ fontSize: '0.85rem', color: 'var(--primary)', marginTop: '8px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <Phone size={12} /> {addr.phone}
+                      </p>
+                      <button
+                        onClick={(e) => handleRemoveAddress(e, addr.id)}
+                        className="btn btn-sm"
+                        style={{ background: 'rgba(239, 68, 68, 0.1)', color: 'var(--danger)', padding: '4px 8px', marginTop: '8px' }}
+                        title="Delete Address"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -316,7 +336,7 @@ const Checkout = () => {
 
           <div className="summary-row">
             <span>Shipping Fee</span>
-            <span>${shippingFee.toFixed(2)}</span>
+            <span>₹{shippingFee.toFixed(2)}</span>
           </div>
 
           <div className="summary-row total">

@@ -131,6 +131,8 @@ module.exports = {
 
             // create order item
             for (let item of cart.items) {
+               
+                
                 await OrderItems.create({
                     orderId: order.id,
                     productId: item.product.id,
@@ -139,7 +141,7 @@ module.exports = {
                     price: item.product.price,
                     subtotal: parseFloat(item.product.price) * item.quantity,
                     productName: item.product.name,
-                    productImage: item.product.images ? item.product.images : null
+                    productImage: item.product.images[0] ? item.product?.images[0] : null
                 }, { transaction });
 
                 // decrease product stock 

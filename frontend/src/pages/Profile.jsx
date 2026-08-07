@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { User, Phone, Mail, Award, MapPin, Plus, ListCollapse, History, ArrowRight } from 'lucide-react';
+import { User, Phone, Mail, Award, MapPin, Plus, ListCollapse, History, ArrowRight, Trash2 } from 'lucide-react';
 
 const Profile = () => {
-  const { user, addAddress, fetchCurrentUser } = useAuth();
+  const { user, addAddress, removeAddress, fetchCurrentUser } = useAuth();
   
   // New address state
   const [showForm, setShowForm] = useState(false);
@@ -40,6 +40,12 @@ const Profile = () => {
       setState('');
       setPincode('');
       await fetchCurrentUser();
+    }
+  };
+
+  const handleRemoveAddress = async (addressId) => {
+    if (window.confirm('Are you sure you want to delete this address?')) {
+      await removeAddress(addressId);
     }
   };
 
@@ -142,6 +148,16 @@ const Profile = () => {
                       <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '6px' }}>
                         Phone: {addr.phone}
                       </p>
+                    </div>
+                    <div style={{ marginLeft: 'auto' }}>
+                      <button 
+                        onClick={() => handleRemoveAddress(addr.id)} 
+                        className="btn btn-sm" 
+                        style={{ background: 'rgba(239, 68, 68, 0.1)', color: 'var(--danger)', padding: '6px 8px' }}
+                        title="Delete Address"
+                      >
+                        <Trash2 size={16} />
+                      </button>
                     </div>
                   </div>
                 ))}

@@ -18,6 +18,7 @@ const Home = () => {
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState('');
   const [isAiSearch, setIsAiSearch] = useState(false);
+  const [aiResponse, setAiResponse] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [selectedBrand, setSelectedBrand] = useState(null);
   const [minPrice, setMinPrice] = useState('');
@@ -30,6 +31,7 @@ const Home = () => {
   const [loading, setLoading] = useState(false);
   const [loadingFeatured, setLoadingFeatured] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
+  const [showAiResults, setShowAiResults] = useState(false);
 
   // Fetch Categories
   const fetchCategories = async () => {
@@ -80,12 +82,16 @@ const Home = () => {
         const response = await api.get(`/product/ai-search?query=${encodeURIComponent(searchQuery)}`);
         if (response.data && !response.data.error) {
           setProducts(response.data.data.results || []);
+          setAiResponse(response.data.data.response || '');
           setTotalPages(1);
           setPage(1);
+          setShowAiResults(true);
         }
       } else {
+        setAiResponse('');
+        setShowAiResults(false);
         // Standard Search & Filtering
-        let url = `/product/getAllProduct?page=${page}&limit=8&sortBy=${sortBy}&order=${sortOrder}`;
+        let url = `/product/getAllProduct?page=${page}&limit=16&sortBy=${sortBy}&order=${sortOrder}`;
         if (selectedCategory) url += `&categoryId=${selectedCategory}`;
         if (selectedBrand) url += `&brand=${encodeURIComponent(selectedBrand)}`;
         if (minPrice) url += `&minPrice=${minPrice}`;
@@ -134,6 +140,8 @@ const Home = () => {
     setMaxPrice('');
     setSearchQuery('');
     setIsAiSearch(false);
+    setAiResponse('');
+    setShowAiResults(false);
     setSortBy('createdAt');
     setSortOrder('DESC');
     setPage(1);
@@ -143,12 +151,89 @@ const Home = () => {
     return wishlist.some((w) => w.productId === productId || w.product?.id === productId);
   };
 
+  // Render inline **bold** markers safely as React elements
+  const renderInline = (text) => {
+    const parts = String(text).split(/(\*\*[^*]+\*\*)/g);
+    return parts.map((part, i) => {
+      if (part.startsWith('**') && part.endsWith('**')) {
+        return <strong key={i}>{part.slice(2, -2)}</strong>;
+      }
+      return part;
+    });
+  };
+
+  // Render the AI's natural-language answer (supports **bold** and • bullet lists)
+  const renderAiResponse = (text) => {
+    if (!text) return null;
+    const lines = String(text).split('\n');
+    const nodes = [];
+    let bulletGroup = [];
+    const flushBullets = (key) => {
+      if (bulletGroup.length) {
+        nodes.push(<ul key={key} className="ai-response-list">{bulletGroup}</ul>);
+        bulletGroup = [];
+      }
+    };
+    lines.forEach((line, i) => {
+      if (/^\s*[•\-*]\s+/.test(line)) {
+        bulletGroup.push(<li key={i}>{renderInline(line.replace(/^\s*[•\-*]\s+/, ''))}</li>);
+      } else {
+        flushBullets('b' + i);
+        if (line.trim()) nodes.push(<p key={'p' + i}>{renderInline(line)}</p>);
+      }
+    });
+    flushBullets('blast');
+    return nodes;
+  };
+
+  // Shared product card used by both the AI results grid and the catalog grid
+  const renderProductCard = (prod) => {
+    const imgArray = prod.images ? (typeof prod.images === 'string' ? JSON.parse(prod.images) : prod.images) : [];
+    const firstImg = imgArray.length > 0 ? `http://localhost:3000/uploads/${imgArray[0]}` : 'https://placehold.co/300x300?text=No+Image';
+
+    return (
+      <div key={prod.id} className="card product-card" onClick={() => navigate(`/product/${prod.id}`)}>
+        <div className="product-image-wrapper">
+          <img src={firstImg} alt={prod.name} />
+          <button
+            className={`wishlist-toggle ${isInWishlist(prod.id) ? 'active' : ''}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleWishlist(prod.id);
+            }}
+          >
+            <Heart size={18} fill={isInWishlist(prod.id) ? 'currentColor' : 'none'} />
+          </button>
+        </div>
+        <span className="product-brand">{prod.brand}</span>
+        <h3 className="product-title">{prod.name}</h3>
+        <div className="product-rating">★ {prod.rating ? Number(prod.rating).toFixed(1) : '5.0'}</div>
+        <div className="product-price-row">
+          <span className="product-price">₹{Number(prod.price).toFixed(2)}</span>
+          {user?.role !== 'admin' && (
+            <button
+              className="btn btn-primary btn-sm"
+              disabled={prod.stock === 0}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (prod.stock > 0) addToCart(prod.id, 1);
+              }}
+            >
+              <ShoppingCart size={15} />
+              {prod.stock === 0 ? 'Out of Stock' : 'Add to Cart'}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="container">
       {/* Hero Banner */}
       <div className="hero-section">
         <h1 className="hero-title">Discover the Future of Shopping</h1>
-        <p style={{ maxWidth: '600px', margin: '0 auto 24px auto', fontSize: '1.1rem' }}>
+        <p className="hero-subtitle">
           Explore premium tech, fashion, and lifestyle brands. Powered by intelligence.
         </p>
 
@@ -174,7 +259,11 @@ const Home = () => {
             <button
               type="button"
               className={`btn btn-sm ${isAiSearch ? 'btn-accent' : 'btn-secondary'}`}
-              onClick={() => setIsAiSearch(!isAiSearch)}
+              onClick={() => {
+                const next = !isAiSearch;
+                setIsAiSearch(next);
+                if (!next) setShowAiResults(false);
+              }}
               style={{
                 position: 'absolute',
                 right: '8px',
@@ -218,23 +307,55 @@ const Home = () => {
         ))}
       </div>
 
-      {/* Featured Products Section */}
-      {featuredProducts.length > 0 && (
-        <div style={{ marginBottom: '50px' }}>
-          <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+      {/* AI Search Results — displayed in place of the Featured Highlights while AI search is active */}
+      {showAiResults && (
+        <div className="featured-section">
+          <h2 className="featured-title">
+            <Sparkles size={22} className="text-accent" />
+            AI Search Results
+          </h2>
+          {loading ? (
+            <p className="loading-state">Analyzing ShopVerse inventory...</p>
+          ) : products.length === 0 ? (
+            <div className="card empty-state">
+              <p>No products matched your AI search.</p>
+              <button className="btn btn-primary btn-sm" onClick={handleClearFilters}>Clear all filters</button>
+            </div>
+          ) : (
+            <>
+              {aiResponse && (
+                <div className="ai-response-card">
+                  <div className="ai-response-icon">
+                    <Sparkles size={16} />
+                  </div>
+                  <div className="ai-response-text">{renderAiResponse(aiResponse)}</div>
+                </div>
+              )}
+              <div className="product-grid featured-grid">
+                {products.map((prod) => renderProductCard(prod))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Featured Products Section — hidden while AI results are shown above */}
+      {!showAiResults && featuredProducts.length > 0 && (
+        <div className="featured-section">
+          <h2 className="featured-title">
             <Sparkles size={22} className="text-warning" />
             Featured Highlights
           </h2>
           {loadingFeatured ? (
-            <p>Loading highlights...</p>
+            <p className="loading-state">Loading highlights...</p>
           ) : (
-            <div className="product-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
+            <div className="product-grid featured-grid">
               {featuredProducts.map((prod) => {
                 const imgArray = prod.images ? (typeof prod.images === 'string' ? JSON.parse(prod.images) : prod.images) : [];
                 const firstImg = imgArray.length > 0 ? `http://localhost:3000/uploads/${imgArray[0]}` : 'https://placehold.co/300x300?text=No+Image';
 
                 return (
-                  <div key={prod.id} className="card product-card" onClick={() => navigate(`/product/${prod.id}`)} style={{ cursor: 'pointer' }}>
+                  <div key={prod.id} className="card product-card" onClick={() => navigate(`/product/${prod.id}`)}>
                     <div className="product-image-wrapper">
                       <img src={firstImg} alt={prod.name} />
                       {user?.role !== 'admin' && (
@@ -254,15 +375,17 @@ const Home = () => {
                     <div className="product-rating">★ {prod.rating ? Number(prod.rating).toFixed(1) : '5.0'}</div>
                     <div className="product-price-row">
                       <span className="product-price">₹{Number(prod.price).toFixed(2)}</span>
-                      <button
-                        className="btn btn-primary btn-sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          addToCart(prod.id, 1);
-                        }}
-                      >
-                        <ShoppingCart size={14} /> Add
-                      </button>
+                      {user?.role !== 'admin' && (
+                        <button
+                          className="btn btn-primary btn-sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            addToCart(prod.id, 1);
+                          }}
+                        >
+                          <ShoppingCart size={14} /> Add
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
@@ -272,15 +395,16 @@ const Home = () => {
         </div>
       )}
 
-      {/* Main Filter and Products List Section */}
-      <div>
-        <div style={{ display: 'flex', justifyContent: 'between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', marginBottom: '24px' }}>
-          <div>
+      {/* Main Filter and Products List Section (hidden while AI results are displayed above) */}
+      {!showAiResults && (
+        <div>
+        <div className="section-header">
+          <div className="section-header-left">
             <h2>Explore Store Catalog</h2>
-            <p style={{ margin: 0 }}>Showing matches in real-time</p>
+            <p>Showing matches in real-time</p>
           </div>
 
-          <div style={{ display: 'flex', gap: '12px', marginLeft: 'auto' }}>
+          <div className="section-header-controls">
             <button
               className={`btn btn-secondary ${showFilters ? 'active' : ''}`}
               onClick={() => setShowFilters(!showFilters)}
@@ -288,7 +412,7 @@ const Home = () => {
               <SlidersHorizontal size={18} />
               Filters
             </button>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--bg-secondary)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '0 12px' }}>
+            <div className="sort-control">
               <ArrowUpDown size={16} style={{ color: 'var(--text-secondary)' }} />
               <select
                 value={`${sortBy}-${sortOrder}`}
@@ -298,7 +422,6 @@ const Home = () => {
                   setSortOrder(order);
                   setPage(1);
                 }}
-                style={{ background: 'none', border: 'none', color: 'white', outline: 'none', cursor: 'pointer', padding: '10px 0' }}
               >
                 <option value="createdAt-DESC">Newest First</option>
                 <option value="price-ASC">Price: Low to High</option>
@@ -365,8 +488,34 @@ const Home = () => {
         {/* Brand Grid list */}
         {brands.length > 0 && !selectedCategory && (
           <div className="brand-section">
-            <h3>Shop by Brand</h3>
-            <div className="brand-grid">
+            <div className="section-header" style={{ marginBottom: '16px' }}>
+              <h3 style={{ margin: 0 }}>Shop by Brand</h3>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    const el = document.getElementById('brand-grid-container');
+                    if (el) el.scrollBy({ left: -300, behavior: 'smooth' });
+                  }}
+                  title="Scroll Left"
+                >
+                  <ChevronLeft size={18} />
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    const el = document.getElementById('brand-grid-container');
+                    if (el) el.scrollBy({ left: 300, behavior: 'smooth' });
+                  }}
+                  title="Scroll Right"
+                >
+                  <ChevronRight size={18} />
+                </button>
+              </div>
+            </div>
+            <div className="brand-grid" id="brand-grid-container">
               {brands.map((b) => (
                 <div
                   key={b.brand}
@@ -391,57 +540,16 @@ const Home = () => {
 
         {/* Products Grid */}
         {loading ? (
-          <p style={{ textAlign: 'center', padding: '40px' }}>Analyzing ShopVerse inventory...</p>
+          <p className="loading-state">Analyzing ShopVerse inventory...</p>
         ) : products.length === 0 ? (
-          <div className="card" style={{ padding: '60px', textAlign: 'center' }}>
-            <p style={{ fontSize: '1.2rem', marginBottom: '16px' }}>No products found matching your active filters.</p>
+          <div className="card empty-state">
+            <p>{isAiSearch ? 'No products matched your AI search.' : 'No products found matching your active filters.'}</p>
             <button className="btn btn-primary btn-sm" onClick={handleClearFilters}>Clear all filters</button>
           </div>
         ) : (
           <>
             <div className="product-grid">
-              {products.map((prod) => {
-                const imgArray = prod.images ? (typeof prod.images === 'string' ? JSON.parse(prod.images) : prod.images) : [];
-                const firstImg = imgArray.length > 0 ? `http://localhost:3000/uploads/${imgArray[0]}` : 'https://placehold.co/300x300?text=No+Image';
-
-                return (
-                  <div key={prod.id} className="card product-card" onClick={() => navigate(`/product/${prod.id}`)} style={{ cursor: 'pointer' }}>
-                    <div className="product-image-wrapper">
-                      <img src={firstImg} alt={prod.name} />
-                      {user?.role !== 'admin' && (
-                        <button
-                          className={`wishlist-toggle ${isInWishlist(prod.id) ? 'active' : ''}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleWishlist(prod.id);
-                          }}
-                        >
-                          <Heart size={18} fill={isInWishlist(prod.id) ? 'currentColor' : 'none'} />
-                        </button>
-                      )}
-                    </div>
-                    <span className="product-brand">{prod.brand}</span>
-                    <h3 className="product-title">{prod.name}</h3>
-                    <div className="product-rating">★ {prod.rating ? Number(prod.rating).toFixed(1) : '5.0'}</div>
-                    <div className="product-price-row">
-                      <span className="product-price">₹{Number(prod.price).toFixed(2)}</span>
-                      {user?.role !== 'admin' && (
-                        <button
-                          className="btn btn-primary btn-sm"
-                          disabled={prod.stock === 0}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (prod.stock > 0) addToCart(prod.id, 1);
-                          }}
-                        >
-                          <ShoppingCart size={14} />
-                          {prod.stock === 0 ? 'Out of Stock' : 'Add to Cart'}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+              {products.map((prod) => renderProductCard(prod))}
             </div>
 
             {/* Pagination Controls */}
@@ -468,7 +576,8 @@ const Home = () => {
             )}
           </>
         )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

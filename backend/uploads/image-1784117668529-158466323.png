@@ -1,0 +1,18 @@
+const express=require('express')
+const router=express.Router()
+const userlistController= require('../controller/userlist.controller')
+
+
+router.get('/getalluser',userlistController.getAllUser)
+
+router.post('/adduser',userlistController.addUser)
+
+router.get('/getuserbyid/:id',userlistController.getUserById)
+
+router.put('/updateuser/:id',userlistController.updateUser)
+
+router.delete('/deleteuser/:id',userlistController.deleteuser)
+
+router.post('/search', userlistController.searchByName);
+
+module.exports=router

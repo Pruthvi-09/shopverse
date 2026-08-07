@@ -3,8 +3,8 @@ var path = require('path');
 var cookieParser = require('cookie-parser');
 var logger = require('morgan');
 require('dotenv').config(); 
-require('./association/association')
 const db = require('./model/index');
+require('./association/association');
 const authRouter = require('./routes/auth.routes');
 const { METHODS } = require('http');
 const cors=require('cors');
@@ -16,6 +16,7 @@ const wishlistRouter = require('./routes/wishlist.routes');
 const orderRouter = require('./routes/order.routes');
 const paymentRouter = require('./routes/payment.routes');
 const reviewRoute = require('./routes/review.routes');
+const chatbotRoute = require('./routes/chatbot.routes');
 const adminOrderRouter = require('./routes/adminOrder.routes');
 const adminDashboardRouter = require('./routes/adminDashboard.routes');
 const adminProductRouter = require('./routes/adminProduct.routes');
@@ -23,6 +24,7 @@ const adminUserRoute = require('./routes/adminUser.routes');
 const adminReviewRouter = require('./routes/adminReview.routes');
 const adminCategoryRouter = require('./routes/adminCategory.routes');
 const { generalLimiter } = require('./middleware/rateLimiter.middleware');
+const { sanitizeInput } = require('./middleware/sanitize.middleware');
 
 
 
@@ -33,6 +35,7 @@ app.use(logger('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
+app.use(sanitizeInput)
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use(
@@ -57,6 +60,9 @@ app.use('/api/wishlist',wishlistRouter)
 app.use('/api/order',orderRouter)
 app.use('/api/payment',paymentRouter)
 app.use('/api/review',reviewRoute)
+
+// chatbot routes
+app.use('/api/chatbot',chatbotRoute)
 
 // admin routes
 app.use('/api/admin-order',adminOrderRouter)

@@ -268,7 +268,7 @@ const AdminOrders = () => {
             <h4 style={{ color: 'white', marginBottom: '10px' }}>Items Purchase</h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '24px' }}>
               {(selectedOrder.orderItems || []).map((item) => (
-                <div key={item.id} style={{ display: 'flex', justify: 'between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.04)', paddingBottom: '8px' }}>
+                <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.04)', paddingBottom: '8px' }}>
                   <div style={{ flex: 1 }}>
                     <div style={{ fontWeight: 600, color: 'white', fontSize: '0.95rem' }}>{item.productName}</div>
                     <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
@@ -286,25 +286,25 @@ const AdminOrders = () => {
             <div style={{ borderTop: '1px solid var(--border)', paddingTop: '16px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', marginBottom: '6px' }}>
                 <span>Subtotal:</span>
-                <span>${Number(selectedOrder.subTotal).toFixed(2)}</span>
+                <span>₹{Number(selectedOrder.subTotal).toFixed(2)}</span>
               </div>
               {selectedOrder.discount > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', marginBottom: '6px', color: 'var(--accent)' }}>
                   <span>Points Discount:</span>
-                  <span>-${Number(selectedOrder.discount).toFixed(2)}</span>
+                  <span>-₹{Number(selectedOrder.discount).toFixed(2)}</span>
                 </div>
               )}
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', marginBottom: '6px' }}>
                 <span>Shipping Fee:</span>
-                <span>${Number(selectedOrder.shippingFee).toFixed(2)}</span>
+                <span>₹{Number(selectedOrder.shippingFee).toFixed(2)}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.1rem', fontWeight: 'bold', color: 'white', marginTop: '10px' }}>
                 <span>Total amount:</span>
-                <span>${Number(selectedOrder.totalAmount).toFixed(2)}</span>
+                <span>₹{Number(selectedOrder.totalAmount).toFixed(2)}</span>
               </div>
             </div>
 
-            <div style={{ display: 'flex', justify: 'end', marginTop: '24px' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '24px' }}>
               <button className="btn btn-secondary btn-sm" onClick={() => setShowDetailModal(false)}>
                 Close Details
               </button>

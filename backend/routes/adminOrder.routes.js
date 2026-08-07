@@ -5,6 +5,7 @@ const { isAuth } = require("../middleware/isAuth.middleware");
 const { isAdmin } = require("../middleware/isAdmin.middleware");
 const { getAllOrders, getOrderById, updateOrderStatus, deleteOrder, addTrackingnumber, updatePaymentStatus } = require("../controllers/adminOrder.controller");
 const { adminLimiter } = require("../middleware/rateLimiter.middleware");
+const { completeSanitize } = require('../middleware/validatorSanitizers');
 
 // All routes require auth + admin
 adminOrderRouter.get("/",adminLimiter, isAuth, isAdmin, getAllOrders);
@@ -20,7 +21,10 @@ adminOrderRouter.patch("/status/:orderId/",adminLimiter, isAuth, isAdmin,[
 
 adminOrderRouter.patch("/tracking/:orderId/",adminLimiter, isAuth, isAdmin,[
     param('orderId').isInt().withMessage('Valid order ID is required'),
-    body('trackingNumber').notEmpty().withMessage('Tracking number is required').trim()
+    body('trackingNumber')
+        .notEmpty().withMessage('Tracking number is required')
+        .trim()
+        .customSanitizer(completeSanitize)
 ], addTrackingnumber);
 
 adminOrderRouter.patch("/payment/:orderId/",adminLimiter, isAuth, isAdmin,[

@@ -135,7 +135,7 @@ const AdminDashboard = () => {
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               {topProducts.map((p, idx) => (
-                <div key={idx} style={{ display: 'flex', justify: 'between', alignItems: 'center', borderBottom: idx < topProducts.length - 1 ? '1px solid var(--border)' : 'none', paddingBottom: '12px' }}>
+                <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: idx < topProducts.length - 1 ? '1px solid var(--border)' : 'none', paddingBottom: '12px' }}>
                   <div style={{ flex: 1 }}>
                     <div style={{ fontWeight: 600, color: 'white' }}>{p.productName}</div>
                     <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>

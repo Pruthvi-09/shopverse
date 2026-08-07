@@ -3,6 +3,7 @@ const { createProduct, getAllProducts, getProductById, updateProduct, deleteProd
 const { isAuth } = require('../middleware/isAuth.middleware')
 const upload = require('../middleware/multer.middleware')
 const { isAdmin } = require("../middleware/isAdmin.middleware");
+const { completeSanitize } = require('../middleware/validatorSanitizers');
 
 const productRoute = require('express').Router()
 
@@ -15,11 +16,20 @@ productRoute.post(
         { name: 'brandLogo', maxCount: 1 }
     ]),
     [
-        body('name').notEmpty().withMessage('Product name is required').trim(),
-        body('description').notEmpty().withMessage('Description is required').trim(),
+        body('name')
+            .notEmpty().withMessage('Product name is required')
+            .trim()
+            .customSanitizer(completeSanitize),
+        body('description')
+            .notEmpty().withMessage('Description is required')
+            .trim()
+            .customSanitizer(completeSanitize),
         body('price').toFloat().isFloat({ min: 0 }).withMessage('Price must be a positive number'),
         body('stock').toInt().isInt({ min: 0 }).withMessage('Stock must be a non-negative integer'),
-        body('brand').notEmpty().withMessage('Brand is required').trim(),
+        body('brand')
+            .notEmpty().withMessage('Brand is required')
+            .trim()
+            .customSanitizer(completeSanitize),
         body('categoryId').toInt().isInt().withMessage('Valid category ID is required'),
         body('rating').optional().toFloat().isFloat({ min: 0, max: 5 }).withMessage('Rating must be between 0 and 5'),
         body('isFeatured').optional().toBoolean().isBoolean().withMessage('isFeatured must be a boolean')
@@ -41,11 +51,23 @@ productRoute.post('/update-product/:id', isAuth, isAdmin,
     ]),
     [
         param('id').isInt().withMessage('Valid product ID is required'),
-        body('name').optional().notEmpty().withMessage('Product name cannot be empty').trim(),
-        body('description').optional().notEmpty().withMessage('Description cannot be empty').trim(),
+        body('name')
+            .optional()
+            .notEmpty().withMessage('Product name cannot be empty')
+            .trim()
+            .customSanitizer(completeSanitize),
+        body('description')
+            .optional()
+            .notEmpty().withMessage('Description cannot be empty')
+            .trim()
+            .customSanitizer(completeSanitize),
         body('price').optional().toFloat().isFloat({ min: 0 }).withMessage('Price must be a positive number'),
         body('stock').optional().toInt().isInt({ min: 0 }).withMessage('Stock must be a non-negative integer'),
-        body('brand').optional().notEmpty().withMessage('Brand cannot be empty').trim(),
+        body('brand')
+            .optional()
+            .notEmpty().withMessage('Brand cannot be empty')
+            .trim()
+            .customSanitizer(completeSanitize),
         body('categoryId')
             .optional({ nullable: true, checkFalsy: true })
             .toInt()
